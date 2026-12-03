@@ -92,7 +92,7 @@ export function ManagePage(props: PageProps) {
             <p>These are all the queues you are a host of. Select a queue to manage it or add a queue below.</p>
             {queueTable}
             <hr/>
-            <a target="_blank" href="https://documentation.its.umich.edu/node/1830">
+            <a target="_blank" href="https://documentation.its.umich.edu/office-hours-host">
                 Learn more about using Remote Office Hours Queue as a host
             </a>
         </div>
