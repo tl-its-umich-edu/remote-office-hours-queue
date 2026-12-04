@@ -125,6 +125,7 @@ function QueueManager(props: QueueManagerProps) {
 
     const currentStatus = props.queue.status === 'open';
     const absoluteUrl = `${location.origin}/queue/${props.queue.id}`;
+    const description = props.queue.description.trim();
 
     const cannotReassignHostWarning = (
         <Alert variant='primary'>
@@ -145,6 +146,7 @@ function QueueManager(props: QueueManagerProps) {
           </Link>
         </div>
         <h1>Manage: {props.queue.name}</h1>
+        {description && <p className="lead">{description}</p>}
         <p>
           <Link to={"/queue/" + props.queue.id}>View as visitor</Link>
         </p>
