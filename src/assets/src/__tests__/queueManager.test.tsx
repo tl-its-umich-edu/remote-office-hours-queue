@@ -67,6 +67,7 @@ it("shows the existing queue description below the manager heading as plain text
   const heading = renderQueue(`  ${description}  `);
   const paragraph = screen.getByText(description);
   expect(heading.nextElementSibling).toBe(paragraph);
+  expect(paragraph.textContent).toBe(description);
   expect(paragraph.tagName).toBe("P");
 });
 
