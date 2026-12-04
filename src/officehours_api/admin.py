@@ -5,7 +5,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.http import HttpResponse
 from officehours_api.admin_filters import ActiveHosts, ActiveQueues
-from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement
+from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement,GlobalQueueSetting
 from officehours_api.views import ExportMeetingStartLogs
 from safedelete.admin import SafeDeleteAdmin, highlight_deleted
 
@@ -74,6 +74,14 @@ class QueueAdmin(ExporterAdminMixin, SafeDeleteAdmin):
         """
         return selection_queryset
 
+@admin.register(GlobalQueueSetting)
+class BackendConfigurationAdmin(admin.ModelAdmin):
+
+    def has_add_permission(self, request):
+        return not GlobalQueueSetting.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 class AttendeeInline(admin.TabularInline):
     model = Attendee
