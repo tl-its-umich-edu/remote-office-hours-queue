@@ -3,9 +3,10 @@ import logging
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
+from django import forms
 from django.http import HttpResponse
 from officehours_api.admin_filters import ActiveHosts, ActiveQueues
-from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement,GlobalQueueSetting
+from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement,GlobalQueueSetting,get_backend_types
 from officehours_api.views import ExportMeetingStartLogs
 from safedelete.admin import SafeDeleteAdmin, highlight_deleted
 
@@ -74,8 +75,19 @@ class QueueAdmin(ExporterAdminMixin, SafeDeleteAdmin):
         """
         return selection_queryset
 
+class GlobalQueueSettingForm(forms.ModelForm):
+    allowed_backends = forms.MultipleChoiceField(
+        choices=get_backend_types(),
+        widget=forms.CheckboxSelectMultiple,
+        required=True,
+    )
+
+    class Meta:
+        model = GlobalQueueSetting
+        fields = "__all__"
 @admin.register(GlobalQueueSetting)
 class BackendConfigurationAdmin(admin.ModelAdmin):
+    form = GlobalQueueSettingForm
 
     def has_add_permission(self, request):
         return not GlobalQueueSetting.objects.exists()
