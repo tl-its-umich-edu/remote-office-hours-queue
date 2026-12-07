@@ -30,8 +30,15 @@ def get_default_backend():
     return settings.DEFAULT_BACKEND
 
 
-def get_default_allowed_backends():
+def get_initial_allowed_backends():
     return settings.DEFAULT_ALLOWED_BACKENDS
+
+def get_default_allowed_backends():
+    configuration = GlobalQueueSetting.objects.filter(pk=1).first()
+    if configuration is not None:
+        return configuration.allowed_backends
+
+    return get_initial_allowed_backends()
 
 
 def get_backend_types() -> List[Tuple[IMPLEMENTED_BACKEND_NAME, str]]:
@@ -78,6 +85,22 @@ def get_users_with_emails(manager: models.Manager):
         .exclude(profile__phone_number__isnull=True)\
         .exclude(profile__phone_number__exact='')
 
+class GlobalQueueSetting(models.Model):
+    """
+    How to configure global queue settings
+    currently only has allowed backends 
+    """
+    allowed_backends = ArrayField(
+        models.CharField(max_length=20, blank=False),
+        default=get_initial_allowed_backends,
+    )
+
+    def __str__(self):
+        return "Backend Configurations"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
 
 class Queue(SafeDeleteModel):
     _safedelete_policy = SOFT_DELETE_CASCADE
