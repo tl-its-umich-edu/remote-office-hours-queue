@@ -35,7 +35,6 @@ def get_initial_allowed_backends():
 
 def get_default_allowed_backends():
     configuration = GlobalQueueSetting.objects.filter(pk=1).first()
-
     if configuration is not None:
         return configuration.allowed_backends
 

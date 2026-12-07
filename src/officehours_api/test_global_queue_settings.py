@@ -2,7 +2,7 @@ from django.test import TestCase, override_settings
 from officehours_api.models import GlobalQueueSetting, Queue,get_default_allowed_backends
 
 SETTING_VALUE = ["zoom"]
-DB_VALUE = ["in person"]
+DB_VALUE = ["inperson"]
 
 class DefaultAllowedBackendsTests(TestCase):
     def test_falls_back_to_default_when_no_global_defined(self):
