@@ -62,6 +62,7 @@ class QueueAdmin(ExporterAdminMixin, SafeDeleteAdmin):
     list_filter = (ActiveHosts, 'status') + SafeDeleteAdmin.list_filter
     search_fields = ['id', 'name']
     filter_horizontal = ('hosts',)
+    readonly_fields = ('allowed_backends',)
 
     def queues_queryset(self, request, selection_queryset):
         """
