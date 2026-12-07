@@ -87,8 +87,10 @@ def get_users_with_emails(manager: models.Manager):
         .exclude(profile__phone_number__exact='')
 
 class GlobalQueueSetting(models.Model):
-    """How to configure global defaults
-     currently only has allowed backends """
+    """
+    How to configure global queue settings
+    currently only has allowed backends 
+    """
     allowed_backends = ArrayField(
         models.CharField(max_length=20, blank=False),
         default=get_initial_allowed_backends,

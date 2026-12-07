@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django import forms
 from django.http import HttpResponse
 from officehours_api.admin_filters import ActiveHosts, ActiveQueues
-from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement,GlobalQueueSetting,get_backend_types
+from officehours_api.models import Queue, Meeting, Attendee, Profile, QueueAnnouncement,GlobalQueueSetting,get_backend_types,get_default_allowed_backends
 from officehours_api.views import ExportMeetingStartLogs
 from safedelete.admin import SafeDeleteAdmin, highlight_deleted
 
@@ -89,6 +89,14 @@ class GlobalQueueSettingForm(forms.ModelForm):
 @admin.register(GlobalQueueSetting)
 class BackendConfigurationAdmin(admin.ModelAdmin):
     form = GlobalQueueSettingForm
+    def changelist_view(self, request, extra_context=None):
+        GlobalQueueSetting.objects.get_or_create(
+            pk=1,
+            defaults={
+                'allowed_backends': get_default_allowed_backends()
+            }
+        )
+        return super().changelist_view(request, extra_context)
 
     def has_add_permission(self, request):
         return not GlobalQueueSetting.objects.exists()
