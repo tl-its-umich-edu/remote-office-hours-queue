@@ -1,5 +1,5 @@
 from asgiref.sync import async_to_sync
-from typing import Union
+from typing import Optional, Union
 
 from django.contrib.auth.models import User
 from django.dispatch import receiver
@@ -15,6 +15,33 @@ from officehours_api.permissions import is_host
 from officehours_api.serializers import (
     QueueHostSerializer, QueueAttendeeSerializer, MyUserSerializer
 )
+
+
+# Close code sent when a WebSocket URL contains an invalid (non-numeric) ID.
+# Matches the 4405 case in src/assets/src/hooks/useWebSocket.ts.
+INVALID_ID_CLOSE_CODE = 4405
+# Close code sent when the requested resource does not exist (like HTTP 404).
+NOT_FOUND_CLOSE_CODE = 4404
+
+
+def parse_url_id(scope, kwarg_name) -> Optional[int]:
+    """
+    Return the positive integer ID named kwarg_name from the WebSocket URL,
+    or None if it is missing or is not made only of ASCII digits.
+
+    The URL routes accept any word characters, so values such as "abc",
+    "1_000" or non-ASCII digits can reach a consumer. int() alone would
+    raise on "abc" and would accept "1_000", so the format is checked
+    explicitly.
+    """
+    try:
+        raw = scope['url_route']['kwargs'][kwarg_name]
+    except (KeyError, TypeError):
+        return None
+    if not isinstance(raw, str) or not (raw.isascii() and raw.isdigit()):
+        return None
+    value = int(raw)
+    return value if value > 0 else None
 
 
 class QueueConsumer(JsonWebsocketConsumer):
@@ -41,22 +68,25 @@ class QueueConsumer(JsonWebsocketConsumer):
         return self._user
 
     def connect(self):
+        self._joined_group = False
         self._user = self.scope["user"]
-        
+
         if not self.user.is_authenticated:
             self.close()
             return
-        
-        try:
-            self._queue_id = int(self.scope['url_route']['kwargs']['queue_id'])
-            queue = Queue.objects.get(pk=self.queue_id)
-        except (Queue.DoesNotExist):
+
+        queue_id = parse_url_id(self.scope, 'queue_id')
+        if queue_id is None:
             self.accept()
-            self.close(code=4404)
+            self.close(code=INVALID_ID_CLOSE_CODE)
             return
-        except (ValueError):
+        self._queue_id = queue_id
+
+        try:
+            queue = Queue.objects.get(pk=self.queue_id)
+        except Queue.DoesNotExist:
             self.accept()
-            self.close(code=4405)
+            self.close(code=NOT_FOUND_CLOSE_CODE)
             return
 
         QueueSerializer = (
@@ -69,6 +99,7 @@ class QueueConsumer(JsonWebsocketConsumer):
             self.group_name,
             self.channel_name
         )
+        self._joined_group = True
         self.accept()
         queue_data = QueueSerializer(queue, context={'user': self.user}).data
         self.send_json({
@@ -77,13 +108,14 @@ class QueueConsumer(JsonWebsocketConsumer):
         })
 
     def disconnect(self, close_code):
-        try:
-            async_to_sync(self.channel_layer.group_discard)(
-                self.group_name,
-                self.channel_name
-            )
-        except:
-            pass # queue_id not set yet
+        # Only leave the group if connect() actually joined it; the
+        # connection may have been rejected before an ID was parsed.
+        if not getattr(self, '_joined_group', False):
+            return
+        async_to_sync(self.channel_layer.group_discard)(
+            self.group_name,
+            self.channel_name
+        )
 
     def queue_update(self, event):
         try:
@@ -230,24 +262,36 @@ class UserConsumer(JsonWebsocketConsumer):
         return self._user
 
     def connect(self):
-        self._user_id = int(self.scope['url_route']['kwargs']['user_id'])
+        self._joined_group = False
         self._user = self.scope["user"]
-        
-        if not self.user.is_authenticated or self.user.id != self.user_id:
+
+        if not self.user.is_authenticated:
             self.close()
             return
-        
+
+        user_id = parse_url_id(self.scope, 'user_id')
+        if user_id is None:
+            self.accept()
+            self.close(code=INVALID_ID_CLOSE_CODE)
+            return
+        self._user_id = user_id
+
+        if self.user.id != self.user_id:
+            self.close()
+            return
+
         async_to_sync(self.channel_layer.group_add)(
             self.group_name,
             self.channel_name
         )
+        self._joined_group = True
         self.accept()
         try:
             user_data = MyUserSerializer(
                 User.objects.get(pk=self.user_id), context={'user': self.user}
             ).data
         except User.DoesNotExist:
-            self.close(code=4404)
+            self.close(code=NOT_FOUND_CLOSE_CODE)
             return
         self.send_json({
             'type': 'init',
@@ -255,6 +299,9 @@ class UserConsumer(JsonWebsocketConsumer):
         })
 
     def disconnect(self, close_code):
+        # Only leave the group if connect() actually joined it.
+        if not getattr(self, '_joined_group', False):
+            return
         async_to_sync(self.channel_layer.group_discard)(
             self.group_name,
             self.channel_name
