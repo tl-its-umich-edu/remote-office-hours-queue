@@ -48,7 +48,7 @@ export const useWebSocket = <T>(
         // Invalid (non-numeric) ID in the URL; sent by both QueueConsumer and UserConsumer
         setError(
           new Error(
-            "Oops! It looks like the URL contains an invalid ID. IDs must be numbers. For a queue, you can find the correct queue ID in your 'Manage Queue' list."
+            "Oops! It looks like the URL contains an invalid ID. IDs must be numbers. Please check that the link is correct."
           )
         );
         ws.close();

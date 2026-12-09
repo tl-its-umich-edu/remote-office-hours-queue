@@ -19,6 +19,8 @@ from officehours_api.routing import websocket_urlpatterns
 
 # Values the URL router (r'\w+') lets through but that are not valid IDs.
 MALFORMED_IDS = ['abc', '1_000', '0', '00', '٣', '12abc']
+# Longer than Python's default int() string limit (4300 digits).
+OVERSIZED_ID = '9' * 5000
 
 
 def make_consumer(consumer_class, user, **url_kwargs):
@@ -52,6 +54,9 @@ class ParseUrlIdTestCase(TestCase):
         for raw in MALFORMED_IDS:
             with self.subTest(raw=raw):
                 self.assertIsNone(parse_url_id(self.scope(queue_id=raw), 'queue_id'))
+
+    def test_oversized_id(self):
+        self.assertIsNone(parse_url_id(self.scope(queue_id=OVERSIZED_ID), 'queue_id'))
 
     def test_missing_kwarg(self):
         self.assertIsNone(parse_url_id(self.scope(), 'queue_id'))
@@ -135,6 +140,11 @@ class UserConsumerValidationTestCase(TestCase):
                 consumer.accept.assert_called_once()
                 consumer.close.assert_called_once_with(code=INVALID_ID_CLOSE_CODE)
                 consumer.channel_layer.group_add.assert_not_called()
+
+    def test_oversized_user_id_closes_with_4405(self):
+        consumer = make_consumer(UserConsumer, self.user, user_id=OVERSIZED_ID)
+        consumer.connect()
+        consumer.close.assert_called_once_with(code=INVALID_ID_CLOSE_CODE)
 
     def test_missing_user_id_closes_with_4405(self):
         consumer = make_consumer(UserConsumer, self.user)

@@ -40,7 +40,11 @@ def parse_url_id(scope, kwarg_name) -> Optional[int]:
         return None
     if not isinstance(raw, str) or not (raw.isascii() and raw.isdigit()):
         return None
-    value = int(raw)
+    try:
+        value = int(raw)
+    except ValueError:
+        # Very long digit strings exceed Python's int conversion limit.
+        return None
     return value if value > 0 else None
 
 
