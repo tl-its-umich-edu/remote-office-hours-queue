@@ -45,10 +45,10 @@ export const useWebSocket = <T>(
         );
         ws.close();
       } else if (e.code === 4405) {
-        // Custom 4404
+        // Invalid (non-numeric) ID in the URL; sent by both QueueConsumer and UserConsumer
         setError(
           new Error(
-            "Oops! It looks like you've entered an invalid queue ID in the URL. Please make sure to enter the correct numeric queue ID. You can find the accurate queue ID in your 'Manage Queue' list for reference."
+            "Oops! It looks like the URL contains an invalid ID. IDs must be numbers. Please check that the link is correct."
           )
         );
         ws.close();
